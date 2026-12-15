@@ -113,8 +113,42 @@ class Model:
                 parziale.pop()
 
 
+    def trova_cammino_minimo_nx(self, soglia):
+        # Creo un nuovo grafo con solo gli archi con peso > soglia (self.G non viene toccato)
+        grafo_filtrato = nx.Graph()
+        for u, v, dati in self.G.edges(data=True):
+            peso = dati["weight"]
+            if peso > soglia:
+                grafo_filtrato.add_edge(u, v, weight=peso)
 
+        percorso_ottimo = []
+        peso_ottimo = float("inf")
 
+        # Provo ogni nodo come nodo centrale del cammino (vicino1 - nodo - vicino2)
+        for nodo in grafo_filtrato.nodes():
+            peso1 = float("inf")
+            vicino1 = None
+            peso2 = float("inf")
+            vicino2 = None
 
-            
+            # Cerco i due archi più leggeri che partono da questo nodo
+            for vicino in grafo_filtrato.neighbors(nodo):
+                peso = grafo_filtrato[nodo][vicino]["weight"]
+                if peso < peso1:
+                    peso2 = peso1
+                    vicino2 = vicino1
+                    peso1 = peso
+                    vicino1 = vicino
+                elif peso < peso2:
+                    peso2 = peso
+                    vicino2 = vicino
+
+            # Se il nodo ha almeno 2 vicini, ho trovato due archi validi
+            if vicino2 is not None:
+                peso_totale = peso1 + peso2
+                if peso_totale < peso_ottimo:
+                    peso_ottimo = peso_totale
+                    percorso_ottimo = [vicino1, nodo, vicino2]
+
+        return percorso_ottimo, peso_ottimo
 

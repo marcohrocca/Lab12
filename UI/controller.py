@@ -72,7 +72,9 @@ class Controller:
             self._view.show_alert(f"Soglia fuori range ({min_p:.2f}-{max_p:.2f})")
             return
 
-        percorso_min,peso_min=self._model.trova_cammino_minimo(soglia)
+        #percorso_min,peso_min=self._model.trova_cammino_minimo(soglia)
+        #ho già testato quello con ricorsione adesso provo con nx
+        percorso_min,peso_min=self._model.trova_cammino_minimo_nx(soglia)
         self._view.lista_visualizzazione_3.controls.clear()
         if not percorso_min:
             self._view.lista_visualizzazione_3.controls.append(ft.Text("Nessun cammino valido trovato"))
