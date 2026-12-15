@@ -6,12 +6,11 @@ from database.dao import DAO
 class Model:
     def __init__(self):
         """Definire le strutture dati utili"""
-        self._lista_pesi = []
+        self._peso_ottimo = None
+        self._percorso_ottimo = []
         self._dao = DAO()
         self.G = nx.Graph()
         self._id_map = {}
-        self._minori=0
-        self._maggiori=0
 
     def build_weighted_graph(self, year: int):
         """
@@ -40,7 +39,7 @@ class Model:
                 peso=distanza
             elif tipo_strada=="statale":
                 peso=distanza*1.5
-            else:
+            elif tipo_strada=="sterrata":
                 peso=distanza*2
             #A questo punto ho calcolato peso archi,posso aggiungerli al grafo
             magazzino1=self._id_map.get(rotta.id_magazzino1)
@@ -54,12 +53,16 @@ class Model:
         :return: il peso minimo degli archi nel grafo
         :return: il peso massimo degli archi nel grafo
         """
+
         #Lista con informazioni ([(0, 1, {}), (1, 2, {}), (2, 3, {'weight': 5})]) di questo tipo
         lista_archi=self.G.edges.data()
+        if not lista_archi:
+            return None,None
+        lista_pesi=[]
         for arco in lista_archi:
-            self._lista_pesi.append(arco[2]["weight"]) #Creo lista con valori solo dei pesi
-        peso_minimo=min(self._lista_pesi)
-        peso_massimo=max(self._lista_pesi)
+            lista_pesi.append(arco[2]["weight"]) #Creo lista con valori solo dei pesi
+        peso_minimo=min(lista_pesi)
+        peso_massimo=max(lista_pesi)
         return peso_minimo, peso_massimo
 
     def count_edges_by_threshold(self, soglia):
@@ -69,13 +72,49 @@ class Model:
         :return minori: archi con peso < soglia
         :return maggiori: archi con peso > soglia
         """
-
-        for peso in self._lista_pesi:
-            if peso < soglia:
-                self._minori+=1
-            elif peso>soglia:
-                self._maggiori+=1
-        return self._minori, self._maggiori
+        minori=0
+        maggiori=0
+        for u,v,weight in self.G.edges(data=True):
+            peso=weight["weight"]
+            if peso>soglia:
+                maggiori+=1
+            elif peso<soglia:
+                minori+=1
+        return minori, maggiori
 
     """Implementare la parte di ricerca del cammino minimo"""
-    # TODO
+    def trova_cammino_minimo(self,soglia):
+        #Condizioni
+        # che ricerchi il cammino più breve (somma dei pesi minima)
+        #Il percorso deve essere composto solo da archi con peso maggiore di una soglia S.
+        #Il percorso deve contenere almeno 2 archi (quindi almeno 3 nodi, per evitare soluzioni banali di un solo arco).
+        self._percorso_ottimo=[]
+        self._peso_ottimo=float("inf")
+        for nodo in self.G.nodes():
+            self._ricorsione(soglia,
+                             parziale=[nodo], #Lo considero il nodo di partenza
+                             peso_attuale=0,
+                             )
+
+        return self._percorso_ottimo,self._peso_ottimo
+
+
+    def _ricorsione(self,soglia,parziale,peso_attuale):
+        if peso_attuale<self._peso_ottimo and len(parziale)>=3:
+            self._peso_ottimo=peso_attuale
+            self._percorso_ottimo=parziale.copy()
+        ultimo_visitato=parziale[-1]
+
+        for vicino in self.G.neighbors(ultimo_visitato):
+            peso=self.G[vicino][ultimo_visitato]["weight"]
+            if peso>soglia and vicino not in parziale:
+                parziale.append(vicino)
+                self._ricorsione(soglia,parziale,peso_attuale+peso)
+                parziale.pop()
+
+
+
+
+
+            
+
